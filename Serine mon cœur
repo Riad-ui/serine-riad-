@@ -1,0 +1,315 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pink Cat World 💗</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Trebuchet MS', sans-serif;
+  background: #ffe0ef;
+  color: #bd5b88;
+  text-align: center;
+  overflow-x: hidden;
+}
+
+header {
+  padding: 45px 15px 20px;
+}
+
+h1 {
+  font-size: 38px;
+  color: #e779aa;
+}
+
+.subtitle { font-size: 16px; }
+
+.card {
+  background: #fff7fb;
+  margin: 20px auto;
+  padding: 25px;
+  width: 90%;
+  max-width: 430px;
+  border-radius: 25px;
+  box-shadow: 0 5px 20px #e9a8c5;
+  position: relative;
+  z-index: 2;
+}
+
+button {
+  background: #f49ac2;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 13px 22px;
+  margin: 7px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover { background: #e77ba9; }
+
+#catButton {
+  font-size: 55px;
+  background: #ffe0ef;
+  padding: 15px;
+}
+
+#score {
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.cat {
+  position: fixed;
+  top: -60px;
+  z-index: 1;
+  font-size: 27px;
+  animation: fall linear forwards;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(360deg);
+  }
+}
+
+#gameArea {
+  min-height: 120px;
+  position: relative;
+}
+
+#secret {
+  display: none;
+  font-size: 18px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+footer {
+  padding: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🐱 Pink Cat World 💗</h1>
+  <p class="subtitle">Un petit monde rempli de chats et de douceur 🌸</p>
+</header>
+
+<div class="card">
+  <h2>Bienvenue dans mon petit monde 💕</h2>
+  <p>Appuie sur le chat pour entendre son petit bruit !</p>
+  <button id="catButton" onclick="meow()">🐱</button>
+  <p>Chaque chat mérite un petit clic !</p>
+</div>
+
+<div class="card">
+  <h2>🐾 Collection de chats</h2>
+  <p>Chats attrapés :</p>
+  <div id="score">0</div>
+</div>
+
+<div class="card">
+  <h2>🎮 Jeu 1 : Attrape les chats !</h2>
+  <p>Tu as 10 secondes pour attraper les chats qui tombent.</p>
+  <button onclick="startGame()">Commencer !</button>
+  <p id="timer">⏱️ 10 secondes</p>
+  <div id="gameArea"></div>
+  <p id="result"></p>
+</div>
+
+<div class="card">
+  <h2>💗 Jeu 2 : Trouve le cœur</h2>
+  <p>Un cœur se cache derrière une des trois boîtes !</p>
+  <div id="boxes"></div>
+  <p id="heartResult"></p>
+  <button onclick="newRound()">Rejouer</button>
+</div>
+
+<div class="card">
+  <h2>💌 Un petit message secret</h2>
+  <p>Il y a quelque chose que je voulais te dire...</p>
+  <button onclick="showSecret()">Ouvrir le message 💗</button>
+
+  <p id="secret">
+Je ne te dis pas tout ça pour essayer de te faire changer d'avis, ni pour te convaincre de quoi que ce soit, mais simplement parce que je voudrais que tu saches la vérité.
+
+Je ne t'ai vraiment pas menti, et je n'ai jamais voulu que tu puisses penser le contraire. Je sais que ce qui s'est passé a pu te faire douter et je comprends que tu aies pu te poser des questions.
+
+Mais je tiens vraiment à ce que tu saches que je n'ai pas envoyé de demande volontairement. Si une demande a été envoyée, ce n'était absolument pas intentionnel et je ne l'ai pas fait exprès.
+
+Je ne peux pas effacer les doutes que tu as eus, mais je voulais au moins prendre le temps de t'expliquer les choses sincèrement.
+
+Je ne te demande rien en retour. Je voulais juste que tu connaisses ma version et que tu saches que je t'ai dit la vérité. 💗
+  </p>
+</div>
+
+<footer>
+  Fait avec 💗 et plein de petits chats 🐾
+</footer>
+
+<script>
+
+let score = 0;
+let playing = false;
+let time = 10;
+let timerInterval;
+let rainInterval;
+
+function meow() {
+  const audio = new (window.AudioContext ||
+                     window.webkitAudioContext)();
+
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(650, audio.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(
+    300, audio.currentTime + 0.22
+  );
+
+  gain.gain.setValueAtTime(0.001, audio.currentTime);
+  gain.gain.linearRampToValueAtTime(
+    0.2, audio.currentTime + 0.04
+  );
+  gain.gain.exponentialRampToValueAtTime(
+    0.001, audio.currentTime + 0.3
+  );
+
+  osc.connect(gain);
+  gain.connect(audio.destination);
+
+  osc.start();
+  osc.stop(audio.currentTime + 0.3);
+  osc.onended = () => audio.close();
+}
+
+function updateScore() {
+  score++;
+  document.getElementById("score").textContent = score;
+  meow();
+}
+
+function createCat() {
+  const cat = document.createElement("div");
+  cat.className = "cat";
+  cat.textContent = ["🐱","🐈","😺","😻","🐾"][
+    Math.floor(Math.random() * 5)
+  ];
+
+  cat.style.left = Math.random() * 95 + "vw";
+  cat.style.animationDuration = (3 + Math.random() * 4) + "s";
+
+  cat.onclick = () => {
+    updateScore();
+    cat.remove();
+  };
+
+  document.body.appendChild(cat);
+
+  setTimeout(() => cat.remove(), 8000);
+}
+
+setInterval(createCat, 450);
+
+function startGame() {
+  if (playing) return;
+
+  playing = true;
+  time = 10;
+
+  document.getElementById("result").textContent = "";
+  document.getElementById("timer").textContent =
+    "⏱️ " + time + " secondes";
+
+  rainInterval = setInterval(() => {
+    const area = document.getElementById("gameArea");
+    const cat = document.createElement("button");
+
+    cat.textContent = "🐱";
+    cat.style.fontSize = "30px";
+
+    cat.onclick = () => {
+      updateScore();
+      cat.remove();
+    };
+
+    area.appendChild(cat);
+  }, 500);
+
+  timerInterval = setInterval(() => {
+    time--;
+
+    document.getElementById("timer").textContent =
+      "⏱️ " + time + " secondes";
+
+    if (time <= 0) {
+      clearInterval(timerInterval);
+      clearInterval(rainInterval);
+      playing = false;
+
+      document.getElementById("gameArea").innerHTML = "";
+
+      document.getElementById("result").textContent =
+        "Bravo ! Ton score total est de " + score + " chats ! 💗";
+    }
+  }, 1000);
+}
+
+let heartPosition;
+
+function newRound() {
+  heartPosition = Math.floor(Math.random() * 3);
+
+  document.getElementById("boxes").innerHTML = "";
+
+  for (let i = 0; i < 3; i++) {
+    const btn = document.createElement("button");
+    btn.textContent = "🎁";
+
+    btn.onclick = () => {
+      if (btn.disabled) return;
+
+      document.querySelectorAll("#boxes button")
+        .forEach(b => b.disabled = true);
+
+      if (i === heartPosition) {
+        btn.textContent = "💗";
+        document.getElementById("heartResult").textContent =
+          "Bravo !! Tu as trouvé le cœur ! 💕";
+        meow();
+      } else {
+        btn.textContent = "🐱";
+        document.getElementById("heartResult").textContent =
+          "Pas cette fois ! Le cœur était ailleurs 🥺";
+      }
+    };
+
+    document.getElementById("boxes").appendChild(btn);
+  }
+
+  document.getElementById("heartResult").textContent = "";
+}
+
+function showSecret() {
+  document.getElementById("secret").style.display = "block";
+  meow();
+}
+
+newRound();
+
+</script>
+
+</body>
+</html>
